@@ -1,0 +1,1035 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Karshyhary</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root {
+  --bg: #eef1f6; --card: #ffffff; --line: #e3e8ef; --ink: #16202e; --muted: #64748b;
+  --blue: #2563eb; --blue-d: #1d4ed8; --green: #16a34a; --red: #dc2626; --orange: #ea580c;
+  --purple: #7c3aed; --navy: #0f172a;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; height: 100vh; display: flex; flex-direction: column; color: var(--ink); background: var(--bg); }
+header { display: flex; gap: 14px; align-items: center; padding: 10px 16px; background: linear-gradient(90deg, #0f172a, #1e3a5f); color: #fff; flex-wrap: wrap; box-shadow: 0 2px 10px rgba(15,23,42,.35); z-index: 500; }
+header h1 { font-size: 17px; margin: 0 8px 0 0; letter-spacing: .3px; display:flex; align-items:center; gap:8px; }
+header label { font-size: 12px; opacity: .9; display: flex; align-items: center; gap: 6px; }
+header select { padding: 5px 8px; border-radius: 8px; border: 1px solid #334155; background: #1e293b; color: #fff; font-size: 13px; }
+header .spacer { margin-left: auto; }
+.chip { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); color: #e2e8f0; font-size: 11px; padding: 4px 9px; border-radius: 999px; }
+#main { flex: 1; display: flex; min-height: 0; }
+#side { width: 372px; overflow: auto; padding: 12px; background: var(--bg); border-right: 1px solid var(--line); }
+#map { flex: 1; }
+.box { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; font-size: 14px; box-shadow: 0 1px 3px rgba(15,23,42,.06); }
+.box h2 { font-size: 13px; margin: 0 0 10px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); display:flex; align-items:center; gap:6px; }
+.box h2 .accent { width: 4px; height: 14px; background: var(--blue); border-radius: 2px; display: inline-block; }
+button { padding: 7px 12px; border: 0; border-radius: 9px; background: var(--blue); color: #fff; cursor: pointer; font-size: 13px; font-weight: 600; transition: .15s; }
+button:hover { background: var(--blue-d); transform: translateY(-1px); }
+button:disabled { background: #cbd5e1; cursor: not-allowed; transform: none; }
+button.sec { background: #e2e8f0; color: #334155; }
+button.sec:hover { background: #cbd5e1; }
+button.ok { background: var(--green); } button.ok:hover { background: #15803d; }
+button.warn { background: var(--red); } button.warn:hover { background: #b91c1c; }
+button.purple { background: var(--purple); } button.purple:hover { background: #6d28d9; }
+button.sm { padding: 4px 9px; font-size: 12px; border-radius: 7px; }
+input, select, textarea { width: 100%; padding: 7px 9px; margin: 4px 0 8px; border: 1px solid var(--line); border-radius: 9px; font-size: 13px; font-family: inherit; background: #fff; }
+input[type=checkbox] { width: auto; margin: 0 6px 0 0; }
+.row { display: flex; gap: 8px; align-items: center; }
+.row > * { flex: 1; }
+.small { font-size: 12px; color: var(--muted); }
+.kpi { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.kpi div { background: #f8fafc; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .4px; }
+.kpi b { display: block; font-size: 17px; color: var(--ink); margin-top: 2px; letter-spacing: 0; text-transform: none; }
+.kpi .good b { color: var(--green); } .kpi .bad b { color: var(--red); }
+.stop { border-top: 1px solid var(--line); padding: 8px 0; }
+.stop:first-of-type { border-top: 0; }
+.stop.done { opacity: .5; }
+.stop .nm { font-weight: 600; font-size: 13px; }
+.high { color: var(--red); font-weight: 700; } .medium { color: var(--orange); font-weight: 700; } .low { color: var(--green); font-weight: 700; }
+.legend span { display: inline-block; margin: 0 10px 4px 0; font-size: 12px; color: #475569; }
+.dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+td, th { padding: 5px 6px; border-bottom: 1px solid var(--line); text-align: left; }
+th { color: var(--muted); font-weight: 600; }
+.badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+.b-open { background: #fee2e2; color: #b91c1c; }
+.b-accepted { background: #dbeafe; color: #1d4ed8; }
+.b-in_progress { background: #ffedd5; color: #c2410c; }
+.b-resolved { background: #dcfce7; color: #15803d; }
+.b-rejected { background: #f1f5f9; color: #64748b; }
+.b-pending { background: #ede9fe; color: #6d28d9; }
+.photo { max-width: 100%; border-radius: 8px; margin-top: 6px; border: 1px solid var(--line); display: block; cursor: zoom-in; }
+.reply { background: #f8fafc; border-left: 3px solid var(--blue); padding: 5px 8px; margin: 5px 0; border-radius: 0 8px 8px 0; font-size: 12.5px; }
+.reply .who { font-weight: 700; font-size: 11px; color: var(--blue-d); text-transform: uppercase; }
+.hint { background: linear-gradient(135deg, #eff6ff, #f5f3ff); border: 1px solid #c7d2fe; border-radius: 10px; padding: 9px 11px; font-size: 13px; margin-bottom: 8px; }
+.hint ul { margin: 6px 0 0; padding-left: 18px; color: #4338ca; }
+.dash-split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.dash-split h3 { grid-column: 1 / -1; margin: 6px 0 0; font-size: 12px; text-transform: uppercase; letter-spacing: .5px; color: var(--muted); }
+.tr { width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2px solid #fff; box-shadow: 0 0 6px rgba(0,0,0,.6); font-size: 16px; line-height: 1; cursor: pointer; }
+.trk-label { background: rgba(255,255,255,.96); border: 1px solid #1e293b; border-radius: 5px; font-size: 11.5px; font-weight: 700; color: #0f172a; padding: 2px 7px; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
+.trk-label::before { display: none; }
+.dark-map .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.95) contrast(.9); }
+#gate { position: fixed; inset: 0; z-index: 9999; background: radial-gradient(1200px 700px at 20% -10%, #1e3a5f, #0f172a 60%); display: flex; align-items: center; justify-content: center; color: #fff; }
+#gate.hidden { display: none; }
+.gate-inner { max-width: 940px; width: 94%; text-align: center; }
+.gate-inner h1 { font-size: 34px; margin: 0 0 8px; }
+.gate-inner p { opacity: .75; margin: 0 0 30px; }
+.cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+.card { background: rgba(255,255,255,.97); color: var(--ink); border-radius: 16px; padding: 24px 18px; cursor: pointer; border: 3px solid transparent; text-align: left; margin: 0; transition: .18s; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+.card:hover { border-color: #60a5fa; transform: translateY(-4px); }
+.card .ico { font-size: 38px; }
+.card h3 { margin: 12px 0 6px; font-size: 19px; }
+.card .sub { font-size: 13px; color: #475569; min-height: 54px; }
+.card .map { margin-top: 12px; font-size: 11.5px; color: var(--muted); background: #f1f5f9; padding: 6px 8px; border-radius: 8px; }
+.gate-lang { margin-top: 26px; display: flex; gap: 8px; justify-content: center; }
+.gate-lang button { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); }
+.gate-lang button.on { background: #2563eb; border-color: #2563eb; }
+@media (max-width: 860px) { #side { width: 100%; } #main { flex-direction: column; } .cards { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div id="gate">
+  <div class="gate-inner">
+    <h1 id="gate-title">Karshyhary</h1>
+    <p id="gate-sub"></p>
+    <div class="cards">
+      <button class="card" onclick="chooseRole('resident')">
+        <div class="ico">🏠</div>
+        <h3 id="gate-res-h"></h3>
+        <div class="sub" id="gate-res-s"></div>
+        <div class="map" id="gate-res-m"></div>
+      </button>
+      <button class="card" onclick="chooseRole('contractor')">
+        <div class="ico">🚜</div>
+        <h3 id="gate-con-h"></h3>
+        <div class="sub" id="gate-con-s"></div>
+        <div class="map" id="gate-con-m"></div>
+      </button>
+      <button class="card" onclick="chooseRole('akimat')">
+        <div class="ico">🏛️</div>
+        <h3 id="gate-aki-h"></h3>
+        <div class="sub" id="gate-aki-s"></div>
+        <div class="map" id="gate-aki-m"></div>
+      </button>
+    </div>
+    <div class="gate-lang">
+      <button id="lang-ru" onclick="switchLang('ru')">Русский</button>
+      <button id="lang-kk" onclick="switchLang('kk')">Қазақша</button>
+    </div>
+  </div>
+</div>
+<header>
+  <h1>❄️ <span id="title"></span></h1>
+  <label>🏙 <select id="city"></select></label>
+  <label>👤 <select id="role">
+    <option value="resident" id="opt-resident"></option>
+    <option value="contractor" id="opt-contractor"></option>
+    <option value="akimat" id="opt-akimat"></option>
+  </select></label>
+  <label id="crew-wrap" hidden>🚜 <select id="crew"></select></label>
+  <div class="spacer"></div>
+  <span class="chip" id="lang-chip" onclick="toggleLang()" style="cursor:pointer" title="Сменить язык">RU/KK</span>
+  <button class="sec sm" onclick="showGate()" id="btn-gate"></button>
+  <span class="chip" id="demo-note"></span>
+</header>
+<div id="main">
+  <aside id="side">
+    <div class="box" id="forecast-box"></div>
+    <div class="box" id="panel"></div>
+    <div class="box legend" id="legend"></div>
+  </aside>
+  <div id="map"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="i18n.js"></script>
+<script>
+const state = {
+  city: "almaty",
+  role: "akimat",
+  crewId: null,
+  actorId: localStorage.getItem("actorId") || crypto.randomUUID(),
+  streets: [],
+  reports: [],
+  plan: null,
+  draft: null,
+  tracker: null,
+  pendingPoint: null,
+  districts: [],
+  hint: null,
+  district: null,
+  drawing: false,
+  zonePoints: [],
+  zoneLayer: null,
+  focusCrew: null,
+  dash: null,
+  pending: [],
+  cities: {},
+  crews: [],
+};
+localStorage.setItem("actorId", state.actorId);
+
+const CREW_COLORS = ["#805ad5", "#16a34a", "#ea580c", "#dc2626", "#0891b2", "#db2777", "#2563eb", "#65a30d"];
+const PRIO_COLORS = { 1: "#3b82f6", 2: "#f59e0b", 3: "#ef4444" };
+const PENDING_COLOR = "#7c3aed";
+const CLEARED_COLOR = "#94a3b8";
+
+function applyI18n() {
+  document.getElementById("title").textContent = t("app_title");
+  document.getElementById("gate-title").textContent = t("app_title");
+  document.getElementById("gate-sub").textContent = t("gate_sub");
+  document.getElementById("gate-res-h").textContent = t("role_resident");
+  document.getElementById("gate-res-s").textContent = t("gate_resident_sub");
+  document.getElementById("gate-res-m").textContent = t("map_osm");
+  document.getElementById("gate-con-h").textContent = t("role_contractor");
+  document.getElementById("gate-con-s").textContent = t("gate_contractor_sub");
+  document.getElementById("gate-con-m").textContent = t("map_sat");
+  document.getElementById("gate-aki-h").textContent = t("role_akimat");
+  document.getElementById("gate-aki-s").textContent = t("gate_akimat_sub");
+  document.getElementById("gate-aki-m").textContent = t("map_dark");
+  document.getElementById("opt-resident").textContent = t("role_resident");
+  document.getElementById("opt-contractor").textContent = t("role_contractor");
+  document.getElementById("opt-akimat").textContent = t("role_akimat");
+  document.getElementById("btn-gate").textContent = t("change_role");
+  document.getElementById("demo-note").textContent = t("demo_note");
+  document.getElementById("lang-ru").classList.toggle("on", LANG === "ru");
+  document.getElementById("lang-kk").classList.toggle("on", LANG === "kk");
+  document.getElementById("legend").innerHTML =
+    `<span><i class="dot" style="background:${CLEARED_COLOR}"></i>${t("legend_cleared")}</span>` +
+    `<span><i class="dot" style="background:${PENDING_COLOR}"></i>${t("legend_pending")}</span>` +
+    `<span><i class="dot" style="background:${PRIO_COLORS[1]}"></i>${t("legend_p1")}</span>` +
+    `<span><i class="dot" style="background:${PRIO_COLORS[2]}"></i>${t("legend_p2")}</span>` +
+    `<span><i class="dot" style="background:${PRIO_COLORS[3]}"></i>${t("legend_p3")}</span>` +
+    `<span><i class="dot" style="background:#dc2626"></i>${t("legend_report")}</span>` +
+    `<span style="color:#475569">┄ ${t("legend_unpaved")}</span>`;
+}
+
+function switchLang(lang) { setLang(lang); applyI18n(); renderPanel(); refreshAll(); }
+function toggleLang() { switchLang(LANG === "ru" ? "kk" : "ru"); }
+
+const map = L.map("map", { preferCanvas: true }).setView([43.2364, 76.9457], 13);
+const BASEMAPS = {
+  resident: [{ url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", attribution: "© OpenStreetMap" }],
+  contractor: [
+    { url: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", attribution: "Imagery © Esri" },
+    { url: "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", attribution: "" },
+  ],
+  akimat: [{ url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", attribution: "© OpenStreetMap" }],
+};
+let basemapLayers = [];
+
+function setBasemap(role) {
+  basemapLayers.forEach(l => map.removeLayer(l));
+  document.body.classList.toggle("dark-map", role === "akimat");
+  basemapLayers = (BASEMAPS[role] || BASEMAPS.akimat).map(b =>
+    L.tileLayer(b.url, { attribution: b.attribution, maxZoom: 19, subdomains: "abc" }).addTo(map));
+}
+
+const streetLayer = L.layerGroup().addTo(map);
+const routeLayer = L.layerGroup().addTo(map);
+const reportLayer = L.layerGroup().addTo(map);
+const trackerLayer = L.layerGroup().addTo(map);
+const facilityLayer = L.layerGroup().addTo(map);
+const zoneLayer = L.layerGroup().addTo(map);
+let pendingMarker = null;
+
+function hdr() {
+  const h = { "X-Role": state.role, "X-Actor-Id": state.actorId };
+  if (state.role === "contractor" && state.crewId) h["X-Crew-Id"] = String(state.crewId);
+  return h;
+}
+
+async function api(path, opts = {}) {
+  const sep = path.includes("?") ? "&" : "?";
+  const url = `${path}${sep}city=${encodeURIComponent(state.city)}`;
+  const headers = { ...hdr(), ...(opts.headers || {}) };
+  if (opts.body !== undefined && !(opts.body instanceof FormData)) headers["Content-Type"] = "application/json";
+  let r;
+  try {
+    r = await fetch(url, {
+      method: opts.method || "GET",
+      headers,
+      body: opts.body instanceof FormData ? opts.body
+        : opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
+    });
+  } catch (e) {
+    const err = new Error(t("server_down"));
+    err.resync = true;
+    throw err;
+  }
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const err = new Error((data.error && data.error.message) || r.statusText);
+    err.code = data.error && data.error.code;
+    // 404 обычно значит: сервер перезапустили, состояние в памяти стёрто
+    err.resync = r.status === 404 || r.status >= 500;
+    throw err;
+  }
+  return data;
+}
+
+function showError(e) {
+  const box = document.getElementById("panel");
+  const msg = document.createElement("div");
+  msg.style.cssText = "background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;padding:7px 10px;border-radius:8px;font-size:12.5px;margin-bottom:8px";
+  const hint = e.resync && e.message !== t("server_down") ? ` ${t("state_resync")}` : "";
+  msg.textContent = `${t("error_prefix")}: ${e.message}${hint}`;
+  box.prepend(msg);
+  setTimeout(() => msg.remove(), 7000);
+  if (e.resync) {
+    // подтягиваем актуальное состояние: устаревшие кнопки исчезнут
+    setTimeout(() => refreshAll().catch(() => {}), 600);
+  }
+}
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function fmtTime(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  return d.toLocaleString(LANG === "kk" ? "kk-KZ" : "ru-RU",
+    { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+}
+
+async function loadCities() {
+  const list = await fetch("/api/cities").then(r => r.json());
+  const sel = document.getElementById("city");
+  sel.innerHTML = list.map(c => `<option value="${c.code}">${esc(c.name)}</option>`).join("");
+  sel.value = state.city;
+  state.cities = Object.fromEntries(list.map(c => [c.code, c]));
+}
+
+async function loadCrews() {
+  if (state.role !== "contractor") return;
+  state.crews = await api("/api/crews");
+  const sel = document.getElementById("crew");
+  sel.innerHTML = state.crews.map(c => `<option value="${c.id}">${esc(c.name)} (${c.vehicle_kind})</option>`).join("");
+  if (!state.crewId || !state.crews.some(c => c.id === state.crewId)) state.crewId = state.crews[0] && state.crews[0].id;
+  sel.value = state.crewId;
+}
+
+async function loadForecast() {
+  const box = document.getElementById("forecast-box");
+  try {
+    const f = await api("/api/forecast");
+    if (!f.available) {
+      box.innerHTML = `<h2><span class="accent"></span>${t("forecast")}</h2><div class="small">${t("forecast_unavailable")}</div>`;
+      return;
+    }
+    const level = { high: "Сильный снегопад / Қатты қар", medium: "Умеренный снегопад / Орташа қар", low: "Без осадков / Жауын жоқ" }[f.level];
+    box.innerHTML = `<h2><span class="accent"></span>${t("forecast")}</h2>
+      <span class="${f.level}">${level}</span><br>
+      ${t("snow")}: ${f.snow_cm_24h} см · ${t("min_temp")}: ${f.temp_min_c} °C
+      ${f.ice_risk ? `<br><b>${t("ice_warning")}</b>` : ""}
+      ${f.stale ? `<br><span class="small">${t("forecast_stale")}</span>` : ""}`;
+  } catch (e) {
+    box.innerHTML = `<h2><span class="accent"></span>${t("forecast")}</h2><div class="small">${esc(e.message)}</div>`;
+  }
+}
+
+function streetColor(s) {
+  if (s.cleared) return CLEARED_COLOR;
+  if (s.pending) return PENDING_COLOR;
+  return PRIO_COLORS[Math.min(3, Math.round(s.priority))];
+}
+
+function streetVisible(s) {
+  if (state.district && s.district !== state.district) return false;
+  if (state.zonePoints.length >= 3) return pointInZone(s.coords[Math.floor(s.coords.length / 2)]);
+  return true;
+}
+
+function pointInZone(p) {
+  let inside = false;
+  const vs = state.zonePoints;
+  for (let i = 0, j = vs.length - 1; i < vs.length; j = i++) {
+    const xi = vs[i].lat, yi = vs[i].lng, xj = vs[j].lat, yj = vs[j].lng;
+    if (((yi > p[0]) !== (yj > p[0])) && (p[1] < (xj - xi) * (p[0] - yi) / (yj - yi) + xi)) inside = !inside;
+  }
+  return inside;
+}
+
+async function loadStreets() {
+  state.streets = await api("/api/streets");
+  renderStreets();
+}
+
+const UNPAVED_RE = /gravel|ground|dirt|grass|sand|unpaved|earth|mud|fine_gravel|woodchips/;
+
+function isUnpaved(s) {
+  return !!(s.surface && UNPAVED_RE.test(s.surface));
+}
+
+function renderStreets() {
+  streetLayer.clearLayers();
+  for (const s of state.streets) {
+    if (!streetVisible(s)) continue;
+    const color = streetColor(s);
+    const main = ["Проспект", "Магистраль", "Магистральная улица"].includes(s.category);
+    const unpaved = isUnpaved(s);
+    const line = L.polyline(s.coords, {
+      color, weight: main ? 5 : 3, opacity: s.cleared ? 0.5 : 0.88,
+      dashArray: unpaved ? "7 7" : null,
+    });
+    line.bindTooltip(`${esc(s.category)} ${esc(s.name || "")} · ${esc(s.district)} · ${t("legend_p" + Math.min(3, Math.round(s.priority)))}${unpaved ? " · " + t("legend_unpaved") : ""}`);
+    line.on("click", () => onStreetClick(s));
+    line.addTo(streetLayer);
+  }
+}
+
+async function loadFacilities() {
+  facilityLayer.clearLayers();
+  const list = await api("/api/facilities");
+  for (const f of list) {
+    L.circleMarker([f.lat, f.lon], { radius: 3, color: "#0f172a", weight: 1, fillOpacity: 0.7 })
+      .bindTooltip(esc(f.name)).addTo(facilityLayer);
+  }
+}
+
+async function loadReports() {
+  if (state.role === "contractor" && !state.crewId) { state.reports = []; reportLayer.clearLayers(); return; }
+  state.reports = await api("/api/reports");
+  reportLayer.clearLayers();
+  for (const r of state.reports) {
+    if (r.status === "resolved" || r.status === "rejected") continue;
+    const m = L.circleMarker([r.lat, r.lon], {
+      radius: 7, color: "#fff", weight: 2, fillColor: "#dc2626", fillOpacity: 0.95,
+    });
+    m.bindPopup(reportPopupHtml(r));
+    m.addTo(reportLayer);
+  }
+}
+
+function reportPopupHtml(r) {
+  const st = r.status;
+  return `<div style="min-width:200px;font-size:13px">
+    <b>${t("report_kind_" + r.kind)}</b> <span class="badge b-${st}">${t("status_" + st)}</span><br>
+    <span class="small">${fmtTime(r.created_at)}</span>
+    ${r.note ? `<div style="margin-top:4px">${esc(r.note)}</div>` : ""}
+    ${r.photo ? `<img class="photo" src="${r.photo}" style="max-height:160px">` : ""}
+  </div>`;
+}
+
+async function loadPlan() {
+  const p = await api("/api/plans/current");
+  state.plan = p.active ? p : null;
+  renderRoutes();
+}
+
+function renderRoutes() {
+  routeLayer.clearLayers();
+  const p = state.plan;
+  if (!p || !p.routes) return;
+  p.routes.forEach(route => {
+    const color = CREW_COLORS[(route.crew_id - 1) % CREW_COLORS.length];
+    const dim = state.focusCrew && state.focusCrew !== route.crew_id;
+    // сервер отдаёт готовый непрерывный полилин: депо -> холостые участки -> улицы
+    let coords = route.polyline;
+    if (!coords || !coords.length) {
+      coords = [route.depot];
+      for (const st of route.stops) {
+        for (const c of (st.deadhead_coords || []).concat(st.coords)) {
+          const last = coords[coords.length - 1];
+          if (last[0] !== c[0] || last[1] !== c[1]) coords.push(c);
+        }
+      }
+    }
+    const line = L.polyline(coords, {
+      color,
+      weight: dim ? 2 : 5,
+      opacity: dim ? 0.2 : 0.9,
+      lineJoin: "round",
+      lineCap: "round",
+      smoothFactor: 1,
+    });
+    line.bindTooltip(`${t("focus_route")} #${route.crew_id} · ${route.stops.length} ${t("streets")} · ${route.km} км`);
+    line.addTo(routeLayer);
+  });
+}
+
+const trackerMarkers = {};
+const VEHICLE_LABEL = { plow: "Трактор / Трактор", salt_spreader: "Трактор-разбрасыватель / Тұзшашығыш", combi: "Комбинированный / Комбинирлі" };
+const STATUS_LABEL = { deadhead: "переезд / жүру", service: "уборка / тазалау", done: "смена окончена / аяқталды" };
+
+function trackerIcon(color) {
+  return L.divIcon({ className: "", html: `<div class="tr" style="background:${color}">🚜</div>`, iconSize: [30, 30], iconAnchor: [15, 15] });
+}
+
+function animateTo(marker, to, ms) {
+  const from = marker.getLatLng();
+  const start = performance.now();
+  if (marker._anim) cancelAnimationFrame(marker._anim);
+  const step = now => {
+    const k = Math.min(1, (now - start) / ms);
+    marker.setLatLng([from.lat + (to[0] - from.lat) * k, from.lng + (to[1] - from.lng) * k]);
+    if (k < 1) marker._anim = requestAnimationFrame(step);
+  };
+  marker._anim = requestAnimationFrame(step);
+}
+
+function clearTrackers() {
+  trackerLayer.clearLayers();
+  for (const k of Object.keys(trackerMarkers)) delete trackerMarkers[k];
+}
+
+function renderTrackers() {
+  if (!state.tracker || !state.tracker.active) { clearTrackers(); return; }
+  const seen = new Set();
+  for (const p of state.tracker.positions) {
+    seen.add(p.tracker_id);
+    const color = CREW_COLORS[(p.crew_id - 1) % CREW_COLORS.length];
+    const label = `${VEHICLE_LABEL[p.vehicle] || "Трактор"} · ${t("crew")} ${p.crew_id} · ${STATUS_LABEL[p.status] || p.status}`;
+    let m = trackerMarkers[p.tracker_id];
+    if (!m) {
+      m = L.marker([p.lat, p.lon], { icon: trackerIcon(color), zIndexOffset: 1000 }).addTo(trackerLayer);
+      m.bindTooltip(label, { permanent: true, direction: "right", offset: [18, 0], className: "trk-label" });
+      m.on("click", () => focusCrew(p.crew_id));
+      trackerMarkers[p.tracker_id] = m;
+    } else {
+      animateTo(m, [p.lat, p.lon], 1000);
+      m.setTooltipContent(label);
+    }
+  }
+  for (const id of Object.keys(trackerMarkers)) {
+    if (!seen.has(id)) { trackerLayer.removeLayer(trackerMarkers[id]); delete trackerMarkers[id]; }
+  }
+}
+
+function focusCrew(crewId) {
+  state.focusCrew = state.focusCrew === crewId ? null : crewId;
+  renderRoutes();
+  renderPanel();
+}
+
+async function loadTracker() {
+  if (state.role === "resident") { state.tracker = null; clearTrackers(); return; }
+  state.tracker = await api("/api/tracker");
+  renderTrackers();
+}
+
+async function loadDistricts() {
+  if (state.role !== "akimat") return;
+  try {
+    state.districts = await api("/api/districts");
+    state.hint = await api("/api/districts/hint");
+  } catch (e) { /* панель покажет позже */ }
+}
+
+async function loadPending() {
+  if (state.role !== "akimat") { state.pending = []; return; }
+  state.pending = await api("/api/clearing/pending");
+}
+
+async function loadDash() {
+  if (state.role !== "akimat") { state.dash = null; return; }
+  state.dash = await api("/api/eco/dashboard");
+}
+
+function onStreetClick(s) {
+  L.popup().setLatLng(s.coords[Math.floor(s.coords.length / 2)]).setContent(
+    `<div style="font-size:13px"><b>${esc(s.category)} ${esc(s.name || "")}</b><br>
+    ${esc(s.district)} · ${s.length_km} км<br>
+    ${t("legend_p" + Math.min(3, Math.round(s.priority)))} ·
+    ${s.cleared ? `<span class="badge b-resolved">${t("status_resolved")}</span>` :
+      s.pending ? `<span class="badge b-pending">${t("status_pending")}</span>` :
+      `<span class="badge b-open">${t("report_kind_not_cleared")}</span>`}</div>`
+  ).openOn(map);
+}
+
+map.on("click", e => {
+  if (state.drawing && state.role === "akimat") {
+    state.zonePoints.push(e.latlng);
+    drawZone();
+    return;
+  }
+  if (state.role !== "resident") return;
+  state.pendingPoint = e.latlng;
+  if (pendingMarker) map.removeLayer(pendingMarker);
+  pendingMarker = L.marker(e.latlng).addTo(map);
+  renderPanel();
+});
+
+function drawZone() {
+  zoneLayer.clearLayers();
+  if (state.zonePoints.length >= 2) {
+    L.polyline([...state.zonePoints, state.zonePoints[0]], { color: "#7c3aed", weight: 3, dashArray: "8 6" }).addTo(zoneLayer);
+    state.zonePoints.forEach(p => L.circleMarker(p, { radius: 5, color: "#7c3aed", fillOpacity: 1 }).addTo(zoneLayer));
+  }
+}
+
+function finishZone() {
+  state.drawing = false;
+  if (state.zonePoints.length < 3) state.zonePoints = [];
+  drawZone();
+  renderStreets();
+  renderPanel();
+}
+
+function clearZone() {
+  state.drawing = false;
+  state.zonePoints = [];
+  zoneLayer.clearLayers();
+  renderStreets();
+  renderPanel();
+}
+
+function zoneStats() {
+  const inZone = state.streets.filter(s => streetVisible(s));
+  return {
+    count: inZone.length,
+    uncleared: inZone.filter(s => !s.cleared && !s.pending).reduce((a, s) => a + s.length_km, 0),
+    reports: inZone.reduce((a, s) => a + s.open_reports, 0),
+    p3: inZone.filter(s => !s.cleared && s.base_priority === 3).length,
+  };
+}
+
+async function loadEco() {
+  try { state.dash = await api("/api/eco/dashboard"); renderPanel(); } catch (e) { showError(e); }
+}
+
+// --- фото ---------------------------------------------------------------
+
+function fileToDataURL(file) {
+  return new Promise((res, rej) => {
+    const fr = new FileReader();
+    fr.onload = () => res(fr.result);
+    fr.onerror = rej;
+    fr.readAsDataURL(file);
+  });
+}
+
+function testPhoto(lines) {
+  const c = document.createElement("canvas");
+  c.width = 640; c.height = 480;
+  const x = c.getContext("2d");
+  const g = x.createLinearGradient(0, 0, 640, 480);
+  g.addColorStop(0, "#1e3a5f"); g.addColorStop(1, "#0f172a");
+  x.fillStyle = g; x.fillRect(0, 0, 640, 480);
+  x.strokeStyle = "#60a5fa"; x.lineWidth = 6; x.strokeRect(14, 14, 612, 452);
+  x.fillStyle = "#93c5fd"; x.font = "bold 26px Segoe UI, sans-serif";
+  x.fillText("❄ " + t("app_title"), 36, 66);
+  x.fillStyle = "#ffffff"; x.font = "22px Segoe UI, sans-serif";
+  lines.forEach((l, i) => x.fillText(l, 36, 130 + i * 40));
+  x.fillStyle = "#64748b"; x.font = "16px Segoe UI, sans-serif";
+  x.fillText(new Date().toLocaleString(), 36, 440);
+  return c.toDataURL("image/jpeg", 0.82);
+}
+
+async function photoFor(inputId, lines) {
+  const inp = document.getElementById(inputId);
+  if (inp && inp.files && inp.files[0]) return await fileToDataURL(inp.files[0]);
+  return testPhoto(lines);
+}
+
+// --- действия -----------------------------------------------------------
+
+async function sendReport() {
+  if (!state.pendingPoint) return;
+  const kind = document.getElementById("rep-kind").value;
+  const note = document.getElementById("rep-note").value;
+  const photo = await photoFor("rep-photo", [
+    `${t("report_kind_" + kind)}`,
+    `${state.pendingPoint.lat.toFixed(5)}, ${state.pendingPoint.lng.toFixed(5)}`,
+    t("photo_test"),
+  ]);
+  try {
+    await api("/api/reports", { method: "POST", body: { lat: state.pendingPoint.lat, lon: state.pendingPoint.lng, kind, note, photo } });
+    state.pendingPoint = null;
+    if (pendingMarker) { map.removeLayer(pendingMarker); pendingMarker = null; }
+    await refreshAll();
+  } catch (e) { showError(e); }
+}
+
+async function clearStreet(sid, name) {
+  const kg = parseFloat(document.getElementById(`kg-${sid}`).value || "0");
+  const photo = await photoFor(`photo-${sid}`, [
+    `${t("my_route")}: ${name || sid}`,
+    `${t("crew")} ${state.crewId || "-"} · ${t("reagent_kg")}: ${kg}`,
+    t("photo_test"),
+  ]);
+  try {
+    await api("/api/clearing", { method: "POST", body: { street_id: sid, reagent_kg: kg, photo } });
+    await refreshAll();
+  } catch (e) { showError(e); }
+}
+
+async function setReport(rid, action) {
+  try { await api(`/api/reports/${rid}/${action}`, { method: "POST" }); await refreshAll(); }
+  catch (e) { showError(e); }
+}
+
+async function sendReply(rid) {
+  const inp = document.getElementById(`reply-${rid}`);
+  if (!inp || !inp.value.trim()) return;
+  try {
+    await api(`/api/reports/${rid}/replies`, { method: "POST", body: { text: inp.value.trim() } });
+    await refreshAll();
+  } catch (e) { showError(e); }
+}
+
+async function acceptEvent(eid) {
+  try { await api("/api/clearing/accept", { method: "POST", body: { event_id: eid } }); await refreshAll(); }
+  catch (e) { showError(e); }
+}
+
+async function buildPlan() {
+  const crews = parseInt(document.getElementById("pl-crews").value, 10);
+  const hours = parseFloat(document.getElementById("pl-hours").value);
+  const ice = document.getElementById("pl-ice").checked;
+  try { state.draft = await api("/api/plans", { method: "POST", body: { crews, hours, ice } }); renderPanel(); }
+  catch (e) { showError(e); }
+}
+
+async function buildAutoPlan() {
+  try {
+    state.draft = await api("/api/plans/auto", { method: "POST" });
+    renderPanel();
+  } catch (e) { showError(e); }
+}
+
+async function toggleTracker() {
+  const run = !(state.tracker && state.tracker.running);
+  try {
+    await api("/api/tracker/run", { method: "POST", body: { run } });
+    await loadTracker();
+    renderPanel();
+  } catch (e) { showError(e); }
+}
+
+async function resetTracker() {
+  try {
+    await api("/api/tracker/reset", { method: "POST", body: {} });
+    await loadTracker();
+    renderPanel();
+  } catch (e) { showError(e); }
+}
+
+async function approveDraft() {
+  if (!state.draft) return;
+  try {
+    await api(`/api/plans/${state.draft.id}/approve`, { method: "POST" });
+    state.draft = null;
+    await refreshAll();
+  } catch (e) { showError(e); }
+}
+
+function selectDistrict(name) {
+  state.district = name || null;
+  renderStreets();
+  if (name) {
+    const ss = state.streets.filter(s => s.district === name);
+    if (ss.length) {
+      const bounds = L.latLngBounds(ss.flatMap(s => s.coords));
+      map.fitBounds(bounds, { padding: [30, 30] });
+    }
+  }
+  renderPanel();
+}
+
+function showHintDistrict() {
+  if (state.hint && state.hint.district) selectDistrict(state.hint.district);
+}
+
+// --- панели ---------------------------------------------------------------
+
+function renderPanel() {
+  const box = document.getElementById("panel");
+  const saved = {};
+  box.querySelectorAll("input[id], textarea[id], select[id]").forEach(el => {
+    saved[el.id] = el.type === "checkbox" ? el.checked : el.value;
+  });
+  if (state.role === "resident") renderResident(box);
+  else if (state.role === "contractor") renderContractor(box);
+  else renderAkimat(box);
+  box.querySelectorAll("input[id], textarea[id], select[id]").forEach(el => {
+    if (!(el.id in saved)) return;
+    if (el.type === "checkbox") el.checked = saved[el.id];
+    else el.value = saved[el.id];
+  });
+}
+
+function repliesHtml(r) {
+  if (!r.replies || !r.replies.length) return "";
+  return r.replies.map(x =>
+    `<div class="reply"><span class="who">${x.role === "akimat" ? t("role_akimat") : x.role === "contractor" ? t("role_contractor") : t("role_resident")}</span>
+     ${esc(x.text)}<br><span class="small">${fmtTime(x.at)}</span></div>`).join("");
+}
+
+function replyFormHtml(r) {
+  return `<div class="row" style="margin-top:6px">
+    <input id="reply-${r.id}" placeholder="${t("reply_placeholder")}" style="margin:0">
+    <button class="sm" onclick="sendReply(${r.id})" style="flex:0 0 auto">${t("reply")}</button>
+  </div>`;
+}
+
+function reportItemHtml(r, opts = {}) {
+  return `<div class="stop">
+    <span class="nm">${t("report_kind_" + r.kind)}</span>
+    <span class="badge b-${r.status}">${t("status_" + r.status)}</span>
+    <span class="small"> · ${fmtTime(r.created_at)}</span>
+    ${r.note ? `<div class="small">${esc(r.note)}</div>` : ""}
+    ${r.photo ? `<img class="photo" src="${r.photo}" onclick="window.open(this.src)">` : `<div class="small">${t("no_photo")}</div>`}
+    ${repliesHtml(r)}
+    ${opts.actions && r.status === "open" ? `<div class="row" style="margin-top:6px">
+      <button class="ok sm" onclick="setReport(${r.id},'accept')">${t("accept")}</button>
+      <button class="warn sm" onclick="setReport(${r.id},'reject')">${t("reject")}</button></div>` : ""}
+    ${opts.reply ? replyFormHtml(r) : ""}
+  </div>`;
+}
+
+function renderResident(box) {
+  const mine = state.reports;
+  box.innerHTML = `
+    <h2><span class="accent"></span>${t("report_title")}</h2>
+    <div class="small">${state.pendingPoint ? `📍 ${state.pendingPoint.lat.toFixed(5)}, ${state.pendingPoint.lng.toFixed(5)}` : t("report_hint")}</div>
+    <select id="rep-kind">
+      <option value="not_cleared">${t("report_kind_not_cleared")}</option>
+      <option value="ice">${t("report_kind_ice")}</option>
+      <option value="blocked">${t("report_kind_blocked")}</option>
+    </select>
+    <textarea id="rep-note" rows="2" placeholder="${t("report_note")}"></textarea>
+    <div class="small">📷 ${t("upload_photo")} <input type="file" id="rep-photo" accept="image/*" capture="environment"></div>
+    <button onclick="sendReport()" ${state.pendingPoint ? "" : "disabled"}>📨 ${t("report_send")}</button>
+    <h2 style="margin-top:14px"><span class="accent"></span>${t("my_reports")} (${mine.length})</h2>
+    ${mine.length ? mine.slice().reverse().map(r => reportItemHtml(r, { reply: true })).join("")
+      : `<div class="small">${t("no_reports")}</div>`}`;
+}
+
+function renderContractor(box) {
+  const plan = state.plan;
+  const reports = state.reports;
+  if (!plan || !plan.routes || !plan.routes.length) {
+    box.innerHTML = `<h2><span class="accent"></span>${t("my_route")}</h2><div class="small">${t("no_plan")}</div>
+      <h2 style="margin-top:12px"><span class="accent"></span>${t("reports_queue")}</h2>
+      ${reports.length ? reports.map(r => reportItemHtml(r, { reply: true })).join("") : `<div class="small">${t("no_reports")}</div>`}`;
+    return;
+  }
+  const route = plan.routes[0];
+  const pos = state.tracker && state.tracker.positions ? state.tracker.positions[0] : null;
+  const color = CREW_COLORS[(route.crew_id - 1) % CREW_COLORS.length];
+  box.innerHTML = `
+    <h2><span class="accent"></span>${t("my_route")} · <span style="color:${color}">${t("crew")} ${route.crew_id}</span></h2>
+    <div class="small">${route.km} км · ${route.hours} ч${pos ? ` · ${STATUS_LABEL[pos.status] || pos.status}` : ""}</div>
+    <div class="small">👆 ${t("click_tractor")}</div>
+    ${route.stops.map(st => `
+      <div class="stop ${st.done ? "done" : ""}">
+        <span class="nm">${st.seq}. ${esc(st.name)}</span>
+        ${st.done ? `<span class="badge b-pending">${t("status_pending")}</span>`
+        : `<span class="small"> · ${st.reasons.join(", ")}</span>
+           <div class="row" style="margin-top:5px">
+             <input id="kg-${st.street_id}" type="number" min="0" step="0.5" placeholder="${t("reagent_kg")}" style="margin:0">
+             <input type="file" id="photo-${st.street_id}" accept="image/*" capture="environment" style="margin:0;font-size:11px">
+           </div>
+           <button class="ok sm" onclick="clearStreet(${st.street_id}, '${esc(st.name).replace(/'/g, "\\'")}')">📷 ${t("mark_done")}</button>`}
+      </div>`).join("")}
+    <h2 style="margin-top:14px"><span class="accent"></span>${t("reports_queue")} (${reports.length})</h2>
+    ${reports.length ? reports.map(r => reportItemHtml(r, { reply: true })).join("") : `<div class="small">${t("no_reports")}</div>`}`;
+}
+
+function renderAkimat(box) {
+  const queue = state.reports.filter(r => r.status === "open" || r.status === "accepted" || r.status === "in_progress");
+  const plan = state.draft || state.plan;
+  const isDraft = !!state.draft;
+  const suggestions = state.tracker && state.tracker.suggestions ? state.tracker.suggestions : [];
+  const d = state.dash;
+  const z = state.zonePoints.length >= 3 ? zoneStats() : null;
+
+  const dashHtml = d ? `
+    <h2><span class="accent"></span>${t("dashboard")}</h2>
+    <div class="dash-split">
+      <h3>⬇ ${t("spent")}</h3>
+      <div class="kpi">
+        <div>${t("eco_km")}<b>${d.spent.km}</b></div>
+        <div>${t("eco_fuel")}<b>${d.spent.fuel_l}</b></div>
+        <div>${t("eco_co2")}<b>${d.spent.co2_kg}</b></div>
+        <div>${t("eco_salt")}<b>${d.spent.salt_kg}</b></div>
+      </div>
+      <h3>✅ ${t("saved")}</h3>
+      <div class="kpi">
+        <div class="good">${t("saved_km")}<b>−${d.saved.km}</b></div>
+        <div class="good">${t("saved_fuel")}<b>−${d.saved.fuel_l}</b></div>
+        <div class="good">${t("saved_co2")}<b>−${d.saved.co2_kg}</b></div>
+        <div class="good">${t("saved_tenge")}<b>−${d.saved.tenge.toLocaleString()}</b></div>
+      </div>
+      <div class="kpi" style="grid-column:1/-1">
+        <div>${t("actual_accepted")}<b>${d.actual.accepted}</b></div>
+        <div>${t("actual_pending")}<b>${d.actual.pending}</b></div>
+        <div>${t("reports_resolved")}<b>${d.reports.resolved} / ${d.reports.total}</b></div>
+        <div>${t("median_min")}<b>${d.reports.median_resolve_min ?? "—"}</b></div>
+      </div>
+    </div>` : "";
+
+  const districtHtml = `
+    <h2><span class="accent"></span>${t("district")}</h2>
+    <select onchange="selectDistrict(this.value)">
+      <option value="">${t("district_all")}</option>
+      ${state.districts.map(x => `<option value="${esc(x.name)}" ${state.district === x.name ? "selected" : ""}>${esc(x.name)} · ${x.uncleared_km} км</option>`).join("")}
+    </select>
+    ${state.hint && state.hint.available ? `
+      <div class="hint">🤖 <b>${t("district_hint_title")}: ${esc(state.hint.district)}</b>
+        <ul>${state.hint.reasons.map(r => `<li>${esc(r)}</li>`).join("")}</ul>
+        <button class="sm purple" style="margin-top:7px" onclick="showHintDistrict()">📍 ${t("district_hint_show")}</button>
+      </div>` : ""}
+    <div class="row">
+      <button class="sec sm" onclick="state.drawing=!state.drawing;renderPanel()">✏️ ${t("draw_zone")}</button>
+      ${state.zonePoints.length >= 3 ? `<button class="ok sm" onclick="finishZone()">✔ ${t("draw_zone_finish")}</button>` : ""}
+      ${state.zonePoints.length ? `<button class="warn sm" onclick="clearZone()">✖ ${t("draw_zone_clear")}</button>` : ""}
+    </div>
+    ${state.drawing ? `<div class="small" style="margin-top:5px">Кликайте точки на карте, затем «${t("draw_zone_finish")}»</div>` : ""}
+    ${z ? `<div class="hint" style="margin-top:8px">📐 <b>${t("zone_stats")}</b><br>
+      ${z.count} ${t("streets")} · ${z.uncleared.toFixed(1)} ${t("uncleared_km")} ·
+      ${z.reports} ${t("open_reports")} · ${z.p3} ${t("p3")}</div>` : ""}`;
+
+  const queueHtml = `
+    <h2><span class="accent"></span>${t("reports_queue")} (${queue.length})</h2>
+    ${queue.length ? queue.slice(0, 12).map(r => reportItemHtml(r, { actions: true, reply: true })).join("")
+      : `<div class="small">${t("no_reports")}</div>`}`;
+
+  const acceptHtml = `
+    <h2><span class="accent"></span>${t("accept_title")} (${state.pending.length})</h2>
+    ${state.pending.length ? state.pending.slice(0, 10).map(e => `
+      <div class="stop">
+        <span class="nm">${esc(e.street_name)}</span>
+        <span class="small"> · ${t("crew")} ${e.crew_id ?? "—"} · ${t("reagent_kg")}: ${e.reagent_kg ?? 0}</span>
+        ${e.photo ? `<img class="photo" src="${e.photo}" onclick="window.open(this.src)">` : `<div class="small">${t("no_photo")}</div>`}
+        <button class="ok sm" style="margin-top:6px" onclick="acceptEvent(${e.id})">✔ ${t("accept_done")}</button>
+      </div>`).join("") : `<div class="small">—</div>`}`;
+
+  const planHtml = plan ? `
+    <h2><span class="accent"></span>${isDraft ? t("plan_draft") : t("plan_approve")} #${plan.id}</h2>
+    ${plan.auto ? `<div class="hint">🤖 <b>${t("auto_note")}</b><br>${esc(plan.auto.note)} · снег ${plan.auto.snow_cm_24h} см · минимум ${plan.auto.temp_min_c} °C</div>` : ""}
+    <div class="kpi">
+      <div>${t("plan_covered")}<b>${plan.covered}</b></div>
+      <div>${t("plan_left")}<b>${plan.left}</b></div>
+      <div>${t("plan_recommended")}<b>${plan.recommended_crews}</b></div>
+      <div>${t("eco_km")}<b>${plan.eco.km_total}</b></div>
+      <div>${t("eco_fuel")}<b>${plan.eco.fuel_l}</b></div>
+      <div>${t("eco_co2")}<b>${plan.eco.co2_kg}</b></div>
+    </div>
+    <h2 style="margin-top:12px"><span class="accent"></span>${t("compare_title")}</h2>
+    <table>
+      <tr><th></th><th>${t("compare_plan")}</th><th>${t("compare_baseline")}</th></tr>
+      <tr><td>${t("plan_covered")}</td><td><b>${plan.comparison.plan.covered}</b></td><td>${plan.comparison.baseline.covered}</td></tr>
+      <tr><td>${t("compare_p3")}</td><td><b>${plan.comparison.plan.p3_covered}</b></td><td>${plan.comparison.baseline.p3_covered}</td></tr>
+      <tr><td>${t("compare_km")}</td><td><b>${plan.comparison.plan.km}</b></td><td>${plan.comparison.baseline.km}</td></tr>
+    </table>
+    ${isDraft ? `<button class="ok" style="margin-top:8px;width:100%" onclick="approveDraft()">✔ ${t("plan_approve")}</button>` : ""}
+    ${plan.uncovered && plan.uncovered.length ? `<div class="small" style="margin-top:8px"><b>${t("uncovered_title")} (${plan.left}):</b>
+      ${plan.uncovered.slice(0, 6).map(u => esc(u.name)).join(", ")}…</div>` : ""}` : "";
+
+  const running = state.tracker && state.tracker.running;
+  const hasPlan = !!(state.plan && state.plan.active);
+
+  const trackerHtml = hasPlan ? `
+    <h2><span class="accent"></span>${t("tracker_title")}</h2>
+    <div class="row">
+      <button class="${running ? "sec" : "ok"}" onclick="toggleTracker()">${running ? t("tracker_pause") : t("tracker_run")}</button>
+      <button class="sec" onclick="resetTracker()">↺ ${t("tracker_reset")}</button>
+    </div>
+    <div class="small">${state.tracker && state.tracker.elapsed_min != null ? state.tracker.elapsed_min + " мин симуляции" : ""}</div>` : "";
+
+  const buildHtml = `
+    <h2><span class="accent"></span>${t("plan_build")}</h2>
+    <button class="purple" style="width:100%" onclick="buildAutoPlan()">${t("plan_auto")}</button>
+    <div class="row" style="margin-top:8px">
+      <label>${t("plan_crews")}<input id="pl-crews" type="number" value="4" min="1" max="20"></label>
+      <label>${t("plan_hours")}<input id="pl-hours" type="number" value="8" min="1" max="24"></label>
+    </div>
+    <label><input id="pl-ice" type="checkbox"> ${t("plan_ice")}</label>
+    <button style="width:100%" onclick="buildPlan()">🧮 ${t("plan_build")}</button>`;
+
+  const suggestHtml = suggestions.length ? `
+    <h2><span class="accent"></span>${t("tracker_suggest")}</h2>
+    ${suggestions.slice(0, 6).map(s => `<div class="stop">${esc(s.name)} · ${t("crew")} ${s.crew_id}
+      <button class="ok sm" style="float:right" onclick="confirmSuggestion(${s.street_id})">${t("confirm")}</button></div>`).join("")}` : "";
+
+  box.innerHTML = dashHtml + trackerHtml + districtHtml + queueHtml + acceptHtml + buildHtml + planHtml + suggestHtml;
+}
+
+async function confirmSuggestion(sid) {
+  try { await api("/api/tracker/confirm", { method: "POST", body: { street_id: sid } }); await refreshAll(); }
+  catch (e) { showError(e); }
+}
+
+async function refreshAll() {
+  try {
+    await Promise.all([loadForecast(), loadStreets(), loadReports(), loadPlan(), loadTracker(),
+                       loadDistricts(), loadPending(), loadDash()]);
+    renderPanel();
+  } catch (e) { showError(e); }
+}
+
+async function refreshLive() {
+  try {
+    await Promise.all([loadForecast(), loadReports(), loadPlan(), loadPending(), loadDash()]);
+    renderPanel();
+  } catch (e) { showError(e); }
+}
+
+async function setRole(role) {
+  state.role = role;
+  document.getElementById("role").value = role;
+  document.getElementById("crew-wrap").hidden = role !== "contractor";
+  setBasemap(role);
+  state.draft = null; state.pendingPoint = null; state.focusCrew = null;
+  state.district = null; state.zonePoints = []; state.drawing = false;
+  zoneLayer.clearLayers();
+  if (pendingMarker) { map.removeLayer(pendingMarker); pendingMarker = null; }
+  clearTrackers();
+  await loadCrews();
+  if (role === "contractor" && state.crewId) state.focusCrew = state.crewId;
+  await refreshAll();
+}
+
+function chooseRole(role) {
+  document.getElementById("gate").classList.add("hidden");
+  setRole(role);
+}
+
+function showGate() {
+  document.getElementById("gate").classList.remove("hidden");
+}
+
+document.getElementById("role").addEventListener("change", e => setRole(e.target.value));
+document.getElementById("city").addEventListener("change", async e => {
+  state.city = e.target.value;
+  const c = state.cities[state.city];
+  if (c) map.setView(c.center, 13);
+  state.draft = null; state.pendingPoint = null; state.focusCrew = null;
+  state.district = null; state.zonePoints = []; state.dash = null;
+  zoneLayer.clearLayers();
+  clearTrackers();
+  await loadFacilities();
+  await loadCrews();
+  await refreshAll();
+});
+document.getElementById("crew").addEventListener("change", async e => {
+  state.crewId = parseInt(e.target.value, 10);
+  state.focusCrew = state.crewId;
+  await refreshAll();
+});
+
+(async function init() {
+  applyI18n();
+  document.getElementById("role").value = state.role;
+  setBasemap(state.role);
+  try {
+    await loadCities();
+    const c = state.cities[state.city];
+    if (c) map.setView(c.center, 13);
+    await loadFacilities();
+    await loadCrews();
+    await refreshAll();
+  } catch (e) { showError(e); }
+  setInterval(refreshLive, 10000);
+  setInterval(loadTracker, 1000);
+})();
+</script>
+</body>
+</html>

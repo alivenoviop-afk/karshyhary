@@ -1,0 +1,13 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+
+# Сырой кэш Overpass (восстанавливается скриптом генерации)
+backend/data/osm/
+
+# Локальное
+.env
+.vscode/
+.idea/
