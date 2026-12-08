@@ -1,11 +1,13 @@
-# Render.com: бесплатный веб-сервис из GitHub.
-# Подключение: https://render.com → New → Web Service → выбрать репозиторий.
-# Runtime: Docker, Build Command пустой, Start Command берётся из Dockerfile.
+# Render.com: конфигурация деплоя (Blueprint).
+# Вариант A: New -> Blueprint и указать GitHub-репозиторий — Render применит этот файл сам.
+# Вариант B: New -> Web Service, Runtime = Docker (файл тогда не обязателен).
 services:
   - type: web
     name: karshyhary
     runtime: docker
     plan: free
+    region: oregon
+    branch: main
     healthCheckPath: /api/health
     envVars:
       - key: TRACKER_SPEED
