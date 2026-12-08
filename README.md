@@ -10,9 +10,12 @@
 pip install -r requirements.txt
 python backend/scripts/generate_city_data.py   # один раз, создаёт backend/data/generated/*.json
 uvicorn backend.main:app --reload
-```
+
 
 Открыть: http://127.0.0.1:8000
+```
+
+
 
 ## Деплой (постоянная ссылка, работает без вашего ноутбука)
 
