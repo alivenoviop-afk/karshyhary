@@ -14,6 +14,21 @@ uvicorn backend.main:app --reload
 
 Открыть: http://127.0.0.1:8000
 
+## Деплой (постоянная ссылка, работает без вашего ноутбука)
+
+Через Render.com, бесплатно:
+
+1. Залейте репозиторий на GitHub (публичный):
+   ```bash
+   git remote add origin https://github.com/<ваш-логин>/karshyhary.git
+   git push -u origin main
+   ```
+2. Откройте https://render.com → **New → Web Service** → подключите репозиторий.
+3. Runtime — **Docker**, остальное Render возьмёт из `Dockerfile` и `render.yaml`.
+4. После сборки Render выдаст ссылку вида `https://karshyhary-xxxx.onrender.com` — она работает постоянно.
+
+Бесплатный тариф засыпает после 15 минут простоя: перед оценкой откройте ссылку один раз, чтобы разбудить (или поставьте мониторинг-«пинг»).
+
 Тесты:
 
 ```bash

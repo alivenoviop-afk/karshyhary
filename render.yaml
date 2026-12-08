@@ -1,0 +1,12 @@
+# Render.com: бесплатный веб-сервис из GitHub.
+# Подключение: https://render.com → New → Web Service → выбрать репозиторий.
+# Runtime: Docker, Build Command пустой, Start Command берётся из Dockerfile.
+services:
+  - type: web
+    name: karshyhary
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: TRACKER_SPEED
+        value: "60"
